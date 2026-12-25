@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>WORKOUT LOG</title>
+<style>
+:root{
+  --bg:#f1f5f9;--card:#ffffff;--text:#0f172a;--sub:#64748b;--line:#e2e8f0;
+  --accent:#f97316;--accent2:#0ea5e9;--ok:#16a34a;--ng:#dc2626;--chip:#f8fafc;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0b1120;--card:#111a2e;--text:#e2e8f0;--sub:#94a3b8;--line:#1e293b;--chip:#0f172a}
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI","Segoe UI",sans-serif;background:var(--bg);color:var(--text);-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:10;background:#0f172a;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;letter-spacing:.08em;flex:1}
+header h1 span{color:var(--accent)}
+header .user{font-size:12px;opacity:.8;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{max-width:860px;margin:0 auto;padding:14px 12px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+@media (max-width:600px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpi .l{font-size:11px;color:var(--sub)}
+.kpi .v{font-size:26px;font-weight:800;margin-top:2px}
+.kpi .v small{font-size:12px;font-weight:600;color:var(--sub);margin-left:2px}
+.kpi.hot .v{color:var(--accent)}
+label{display:block;font-size:12px;color:var(--sub);margin:8px 0 4px}
+input,select,textarea{width:100%;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--chip);color:var(--text)}
+textarea{min-height:60px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent2);border-color:transparent}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.seg{display:flex;background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:3px;margin-top:8px}
+.seg button{flex:1;border:0;background:transparent;color:var(--sub);padding:8px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer}
+.seg button.on{background:var(--accent);color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:700;cursor:pointer;background:var(--accent);color:#fff}
+.btn.sub{background:var(--chip);color:var(--text);border:1px solid var(--line)}
+.btn.small{padding:6px 10px;font-size:12px;border-radius:8px}
+.btn.wide{width:100%;margin-top:12px}
+.btn:disabled{opacity:.5}
+.btn:focus-visible,.seg button:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.hint{font-size:12px;color:var(--accent2);margin-top:6px;min-height:16px}
+.msg{padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:12px;display:none;white-space:pre-wrap}
+.msg.show{display:block}
+.msg.err{background:#fee2e2;color:#991b1b}
+.msg.ok{background:#dcfce7;color:#166534}
+.msg.info{background:#e0f2fe;color:#075985}
+.day{margin-top:12px}
+.day h3{font-size:13px;color:var(--sub);margin:0 0 6px;border-bottom:1px dashed var(--line);padding-bottom:4px}
+.item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .name{font-weight:700;flex:1;min-width:0}
+.item .name .memo{display:block;font-weight:400;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .val{font-size:13px;white-space:nowrap}
+.pending{font-size:10px;background:#fef3c7;color:#92400e;border-radius:6px;padding:1px 6px;margin-left:4px}
+.vid{color:#fff;background:#dc2626;text-decoration:none;font-size:11px;padding:4px 8px;border-radius:6px;font-weight:700;white-space:nowrap}
+.icon{border:0;background:transparent;color:var(--sub);font-size:16px;cursor:pointer;padding:4px}
+canvas{width:100%;height:220px;display:block}
+.login{text-align:center;padding:40px 16px}
+.login .logo{font-size:48px}
+.login p{color:var(--sub);font-size:14px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.empty{color:var(--sub);font-size:13px;text-align:center;padding:16px}
+.hidden{display:none!important}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>WORKOUT <span>LOG</span></h1>
+  <span class="user" id="userName"></span>
+  <span id="syncIcon"></span>
+  <button class="btn small sub hidden" id="btnLogout" type="button">ログアウト</button>
+</header>
+
+<main>
+  <div class="msg" id="msg" role="status" aria-live="polite"></div>
+
+  <!-- ログイン画面 -->
+  <section class="card login hidden" id="loginView">
+    <div class="logo">💪</div>
+    <h2 style="justify-content:center">筋トレ記録</h2>
+    <p>Microsoft アカウントでサインインすると、<br>SharePoint リストの記録を読み書きできます。</p>
+    <button class="btn" id="btnLogin" type="button">Microsoft でサインイン</button>
+  </section>
+
+  <div id="appView" class="hidden">
+    <!-- KPI -->
+    <div class="kpis">
+      <div class="kpi hot"><div class="l">連続トレーニング</div><div class="v" id="kStreak">0<small>日</small></div></div>
+      <div class="kpi"><div class="l">今週のトレーニング日</div><div class="v" id="kDays">0<small>日</small></div></div>
+      <div class="kpi"><div class="l">今週の合計セット</div><div class="v" id="kSets">0<small>セット</small></div></div>
+      <div class="kpi"><div class="l">今週の合計時間</div><div class="v" id="kTime">0<small>分</small></div></div>
+    </div>
+
+    <!-- 入力 -->
+    <section class="card">
+      <h2 id="formTitle">📝 記録する</h2>
+      <form id="form" autocomplete="off">
+        <label for="fExercise">種目</label>
+        <input id="fExercise" list="exList" placeholder="例：腕立て" required>
+        <datalist id="exList"></datalist>
+        <div class="hint" id="lastHint"></div>
+
+        <label for="fDate">実施日</label>
+        <input id="fDate" type="date" required>
+
+        <div class="seg" role="group" aria-label="記録方法">
+          <button type="button" id="mReps" class="on">回数で記録</button>
+          <button type="button" id="mTime">時間で記録</button>
+        </div>
+
+        <div id="repsBox" class="row">
+          <div><label for="fReps">回数（1セット）</label><input id="fReps" type="number" inputmode="numeric" min="0" step="1"></div>
+          <div><label for="fWeight">重量（kg・自重は空欄）</label><input id="fWeight" type="number" inputmode="decimal" min="0" step="0.5"></div>
+        </div>
+        <div id="timeBox" class="row hidden">
+          <div><label for="fMin">分</label><input id="fMin" type="number" inputmode="numeric" min="0" step="1"></div>
+          <div><label for="fSec">秒</label><input id="fSec" type="number" inputmode="numeric" min="0" max="59" step="1"></div>
+        </div>
+
+        <label for="fSets">セット数</label>
+        <input id="fSets" type="number" inputmode="numeric" min="0" step="1">
+
+        <label for="fUrl">参考動画URL（同じ種目なら前回のURLが自動で入ります）</label>
+        <input id="fUrl" type="url" inputmode="url" placeholder="https://youtu.be/...">
+
+        <label for="fMemo">メモ</label>
+        <textarea id="fMemo" placeholder="フォーム、きつさ、体調など"></textarea>
+
+        <button class="btn wide" id="btnSave" type="submit">保存する</button>
+        <button class="btn wide sub hidden" id="btnCancel" type="button">編集をやめる</button>
+      </form>
+    </section>
+
+    <!-- グラフ -->
+    <section class="card">
+      <h2>📈 種目別の推移</h2>
+      <select id="chartEx" aria-label="グラフの種目"></select>
+      <div class="hint" id="chartNote"></div>
+      <canvas id="chart" aria-label="種目別の推移グラフ" role="img"></canvas>
+    </section>
+
+    <!-- 履歴 -->
+    <section class="card">
+      <h2>📅 履歴</h2>
+      <div id="history"></div>
+      <button class="btn wide sub hidden" id="btnMore" type="button">もっと見る</button>
+    </section>
+
+    <section class="card">
+      <h2>⚙️ その他</h2>
+      <div class="tools">
+        <button class="btn small sub" id="btnReload" type="button">🔄 再読み込み</button>
+        <button class="btn small sub" id="btnCsv" type="button">⬇ CSVで書き出す</button>
+        <a class="btn small sub" id="lnkList" target="_blank" rel="noopener" style="text-decoration:none">📋 SharePointリストを開く</a>
+      </div>
+      <div class="hint" id="colInfo"></div>
+    </section>
+  </div>
+</main>
+
+<!-- MSAL（Microsoft ログイン用ライブラリ）: 1つ目が読めない場合は2つ目から読み込み -->
+<script src="https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js"></script>
+<script>
+if (typeof msal === "undefined") {
+  document.write('<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js"><\/script>');
+}
+</script>
+<script>
+(() => {
+"use strict";
+
+/* ===== 設定 ===== */
+const CONFIG = {
+  clientId: "216ba76f-0035-41c6-84ce-2bf019a04629",
+  tenantId: "46e8ff88-b04d-49d8-b5ee-c14bc32284ba",
+  redirectUri: "https://kozn1982.github.io/workout/",
+  siteHost: "futuredx017.sharepoint.com",
+  sitePath: "/sites/DX-AI-Portal",
+  listName: "WorkoutLog",
+  scopes: ["Sites.ReadWrite.All", "User.Read"]
+};
+const GRAPH = "https://graph.microsoft.com/v1.0";
+const QUEUE_KEY = "workoutlog_queue_v1";
+
+/* ===== 状態 ===== */
+let msalApp, account, siteId, listId, listWebUrl;
+let COL = {};            // 論理名 → {name, type, unit}
+let records = [];        // 正規化済みデータ
+let mode = "reps";
+let editingId = null;
+let historyDays = 14;
+
+/* ===== 要素 ===== */
+const $ = id => document.getElementById(id);
+
+/* ===== ユーティリティ ===== */
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+const num = v => { const n = parseFloat(String(v ?? "").replace(/[^\d.\-]/g, "")); return isFinite(n) ? n : 0; };
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const todayStr = () => ymd(new Date());
+function showMsg(text, type = "info", ms = 4000) {
+  const m = $("msg"); m.textContent = text; m.className = `msg show ${type}`;
+  clearTimeout(showMsg.t); if (ms) showMsg.t = setTimeout(() => m.className = "msg", ms);
+}
+function fmtTime(sec) {
+  sec = Math.round(sec); if (sec <= 0) return "";
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m ? (s ? `${m}分${s}秒` : `${m}分`) : `${s}秒`;
+}
+function safeUrl(u) { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch { return ""; } }
+function setSync(busy) { $("syncIcon").innerHTML = busy ? '<span class="spinner" aria-label="通信中"></span>' : ""; }
+
+/* ===== 認証 ===== */
+async function initAuth() {
+  if (typeof msal === "undefined") { showMsg("ログイン用ライブラリを読み込めませんでした。通信環境を確認して再読み込みしてください。", "err", 0); return; }
+  const isLocal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  msalApp = new msal.PublicClientApplication({
+    auth: {
+      clientId: CONFIG.clientId,
+      authority: `https://login.microsoftonline.com/${CONFIG.tenantId}`,
+      redirectUri: isLocal ? location.origin + location.pathname : CONFIG.redirectUri
+    },
+    cache: { cacheLocation: "localStorage" }
+  });
+  if (msalApp.initialize) await msalApp.initialize();
+  try {
+    const res = await msalApp.handleRedirectPromise();
+    if (res && res.account) msalApp.setActiveAccount(res.account);
+  } catch (e) { showMsg("サインインでエラーが発生しました：\n" + e.message, "err", 0); }
+  account = msalApp.getActiveAccount() || msalApp.getAllAccounts()[0];
+  if (account) { msalApp.setActiveAccount(account); await startApp(); }
+  else { $("loginView").classList.remove("hidden"); }
+}
+async function getToken() {
+  try {
+    const r = await msalApp.acquireTokenSilent({ scopes: CONFIG.scopes, account });
+    return r.accessToken;
+  } catch (e) {
+    if (e instanceof msal.InteractionRequiredAuthError || /interaction_required|login_required|consent_required/.test(e.errorCode || "")) {
+      await msalApp.acquireTokenRedirect({ scopes: CONFIG.scopes, account });
+    }
+    throw e;
+  }
+}
+
+/* ===== Graph 呼び出し ===== */
+async function graph(method, path, body, retry = 1) {
+  const token = await getToken();
+  const url = path.startsWith("http") ? path : GRAPH + path;
+  const res = await fetch(url, {
+    method,
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if ((res.status === 429 || res.status === 503) && retry > 0) {
+    const wait = (parseInt(res.headers.get("Retry-After") || "2", 10) || 2) * 1000;
+    await new Promise(r => setTimeout(r, wait));
+    return graph(method, path, body, retry - 1);
+  }
+  if (!res.ok) {
+    let detail = ""; try { detail = (await res.json()).error?.message || ""; } catch {}
+    const err = new Error(`${res.status} ${detail}`); err.status = res.status; throw err;
+  }
+  return res.status === 204 ? null : res.json();
+}
+function explain(e) {
+  if (e.status === 401 || e.status === 403) return "アクセスが拒否されました。アプリの権限（Sites.ReadWrite.All）とリストへのアクセス権を確認してください。";
+  if (e.status === 404) return "サイトまたはリストが見つかりません。サイトURLとリスト名（WorkoutLog）を確認してください。";
+  if (e instanceof TypeError) return "通信できませんでした。電波の状態を確認してください。";
+  return e.message;
+}
+
+/* ===== リスト・列の準備 ===== */
+async function setupList() {
+  const site = await graph("GET", `/sites/${CONFIG.siteHost}:${CONFIG.sitePath}`);
+  siteId = site.id;
+  const list = await graph("GET", `/sites/${siteId}/lists/${encodeURIComponent(CONFIG.listName)}`);
+  listId = list.id; listWebUrl = list.webUrl;
+  $("lnkList").href = listWebUrl;
+  const cols = (await graph("GET", `/sites/${siteId}/lists/${listId}/columns`)).value
+    .filter(c => !c.readOnly && !c.hidden);
+  const used = new Set();
+  const typeOf = c => c.number ? "number" : c.dateTime ? "date" : c.text ? "text" : c.hyperlinkOrPicture ? "link" : "other";
+  function find(names, words) {
+    let c = cols.find(x => names.includes(x.name) && !used.has(x.name));
+    if (!c && words.length) c = cols.find(x => !used.has(x.name) && words.some(w => (x.displayName || "").includes(w)));
+    if (!c) return null;
+    used.add(c.name);
+    return { name: c.name, type: typeOf(c), display: c.displayName };
+  }
+  COL.title   = find(["Title"], []);
+  COL.date    = find(["WorkoutDate"], ["実施日"]);
+  COL.time    = find(["WorkoutSeconds", "WorkoutMinutes", "DurationSec"], ["実施時間"]);
+  COL.reps    = find(["Reps"], ["回数"]);
+  COL.sets    = find(["Sets"], ["セット"]);
+  COL.weight  = find(["Weight"], ["重量"]);
+  COL.memo    = find(["Memo"], ["メモ"]);
+  COL.url     = find(["URL", "VideoUrl", "Url"], ["URL", "動画"]);
+  COL.exercise2 = find([], ["種目"]); // Title とは別に「種目」列がある場合は同じ値を入れる
+  if (COL.time) {
+    const d = COL.time.display || "";
+    COL.time.unit = d.includes("秒") ? "sec" : d.includes("分") ? "min" : (/second|sec/i.test(COL.time.name) ? "sec" : "min");
+  }
+  const miss = ["date", "reps", "sets"].filter(k => !COL[k]);
+  if (miss.length) showMsg("見つからない列があります：" + miss.join(", ") + "\nリストの列名を確認してください。", "err", 0);
+  if (COL.url && COL.url.type === "link") showMsg("URL列が「ハイパーリンク」型のため、アプリからは保存できません。「1行テキスト」に変更してください。", "err", 0);
+  $("colInfo").textContent = "使用している列：" + Object.entries(COL).filter(([, v]) => v)
+    .map(([k, v]) => `${v.display}(${v.name}${v.unit ? "・" + (v.unit === "sec" ? "秒" : "分") : ""})`).join(" / ");
+}
+
+/* ===== 読み込み ===== */
+function normalize(item) {
+  const f = item.fields || {};
+  const g = k => COL[k] ? f[COL[k].name] : undefined;
+  let date = "";
+  const dv = g("date");
+  if (dv) { const d = new Date(dv); if (!isNaN(d)) date = ymd(d); }
+  if (!date && f.Created) date = ymd(new Date(f.Created));
+  let timeSec = num(g("time"));
+  if (COL.time && COL.time.unit === "min") timeSec = Math.round(timeSec * 60);
+  return {
+    id: item.id,
+    exercise: String(g("title") ?? g("exercise2") ?? "").trim() || "(無題)",
+    date, timeSec,
+    reps: num(g("reps")), sets: num(g("sets")), weight: num(g("weight")),
+    memo: String(g("memo") ?? ""), url: String(g("url") ?? ""),
+    modified: f.Modified || ""
+  };
+}
+async function loadItems() {
+  setSync(true);
+  try {
+    let url = `/sites/${siteId}/lists/${listId}/items?$expand=fields&$top=999`;
+    const all = [];
+    while (url) { const r = await graph("GET", url); all.push(...r.value); url = r["@odata.nextLink"]; }
+    records = all.map(normalize);
+    render();
+  } finally { setSync(false); }
+}
+
+/* ===== 書き込み ===== */
+function buildFields(r) {
+  const out = {};
+  const put = (k, v) => {
+    const c = COL[k]; if (!c || c.type === "link") return;
+    if (c.type === "number") out[c.name] = (v === "" || v === null || v === undefined) ? null : Number(v);
+    else if (c.type === "date") out[c.name] = v ? `${v}T12:00:00Z` : null;  // 日付だけの列はタイムゾーンでずれないよう正午で保存
+    else out[c.name] = (v === null || v === undefined) ? "" : String(v);
+  };
+  put("title", r.exercise); put("exercise2", r.exercise);
+  put("date", r.date);
+  put("reps", r.reps); put("sets", r.sets); put("weight", r.weight);
+  if (COL.time) {
+    const t = r.timeSec ? (COL.time.unit === "min" ? Math.round(r.timeSec / 60 * 100) / 100 : r.timeSec) : (COL.time.type === "number" ? null : "");
+    put("time", t);
+  }
+  put("memo", r.memo); put("url", r.url);
+  return out;
+}
+const getQueue = () => { try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]"); } catch { return []; } };
+const setQueue = q => localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+async function flushQueue() {
+  const q = getQueue(); if (!q.length || !navigator.onLine || !listId) return;
+  const rest = [];
+  for (const r of q) {
+    try { await graph("POST", `/sites/${siteId}/lists/${listId}/items`, { fields: buildFields(r) }); }
+    catch (e) { rest.push(r); }
+  }
+  setQueue(rest);
+  if (rest.length < q.length) { showMsg(`未送信だった記録を ${q.length - rest.length} 件保存しました。`, "ok"); await loadItems(); }
+}
+
+/* ===== 入力フォーム ===== */
+function setMode(m) {
+  mode = m;
+  $("mReps").classList.toggle("on", m === "reps");
+  $("mTime").classList.toggle("on", m === "time");
+  $("repsBox").classList.toggle("hidden", m !== "reps");
+  $("timeBox").classList.toggle("hidden", m !== "time");
+}
+function lastOf(ex) {
+  return records.filter(r => r.exercise === ex).sort((a, b) => (b.date + b.modified).localeCompare(a.date + a.modified))[0];
+}
+function onExerciseInput() {
+  const ex = $("fExercise").value.trim();
+  const last = ex && lastOf(ex);
+  if (!last) { $("lastHint").textContent = ""; return; }
+  $("lastHint").textContent = `前回（${last.date}）：${describe(last)}`;
+  if (editingId) return;
+  if (!$("fUrl").value && last.url) $("fUrl").value = last.url;
+  setMode(last.timeSec > 0 && !last.reps ? "time" : "reps");
+}
+function describe(r) {
+  const parts = [];
+  if (r.timeSec > 0) parts.push(fmtTime(r.timeSec));
+  else if (r.reps) parts.push(`${r.reps}回`);
+  if (r.weight) parts.push(`${r.weight}kg`);
+  if (r.sets) parts.push(`× ${r.sets}セット`);
+  return parts.join(" ") || "-";
+}
+function readForm() {
+  const v = id => $(id).value.trim();
+  const ex = v("fExercise"), date = v("fDate");
+  if (!ex) throw new Error("種目を入力してください。");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("実施日を入力してください。");
+  const nn = (id, max) => { const s = v(id); if (s === "") return ""; const n = Number(s); if (!isFinite(n) || n < 0 || n > max) throw new Error("数値の入力を確認してください。"); return n; };
+  const sets = nn("fSets", 999);
+  let reps = "", weight = "", timeSec = 0;
+  if (mode === "reps") {
+    reps = nn("fReps", 9999); weight = nn("fWeight", 999);
+    if (reps === "") throw new Error("回数を入力してください。");
+  } else {
+    const m = nn("fMin", 1440) || 0, s = nn("fSec", 59) || 0;
+    timeSec = Math.round(m * 60 + s);
+    if (timeSec <= 0) throw new Error("時間を入力してください。");
+  }
+  const url = v("fUrl");
+  if (url && !safeUrl(url)) throw new Error("URLは https:// から始まる形で入力してください。");
+  return { exercise: ex, date, reps, sets, weight, timeSec, memo: $("fMemo").value, url };
+}
+function resetForm(keepEx) {
+  editingId = null;
+  const ex = keepEx ? $("fExercise").value : "";
+  $("form").reset(); $("fDate").value = todayStr();
+  $("fExercise").value = ex;
+  $("formTitle").textContent = "📝 記録する"; $("btnSave").textContent = "保存する";
+  $("btnCancel").classList.add("hidden");
+  if (ex) onExerciseInput(); else $("lastHint").textContent = "";
+}
+async function onSave(ev) {
+  ev.preventDefault();
+  let r; try { r = readForm(); } catch (e) { showMsg(e.message, "err"); return; }
+  $("btnSave").disabled = true; setSync(true);
+  try {
+    if (editingId) {
+      await graph("PATCH", `/sites/${siteId}/lists/${listId}/items/${editingId}/fields`, buildFields(r));
+      showMsg("更新しました。", "ok");
+      resetForm(false);
+    } else {
+      await graph("POST", `/sites/${siteId}/lists/${listId}/items`, { fields: buildFields(r) });
+      showMsg(`保存しました！ ${r.exercise}：${describe({ ...r, reps: num(r.reps), weight: num(r.weight), sets: num(r.sets) })}`, "ok");
+      resetForm(true);
+    }
+    await loadItems();
+  } catch (e) {
+    if (!editingId && (e instanceof TypeError || !navigator.onLine)) {
+      const q = getQueue(); q.push(r); setQueue(q);
+      showMsg("通信できないため、この端末に一時保存しました。電波が戻ったら自動で送信します。", "info", 6000);
+      resetForm(true); render();
+    } else showMsg("保存できませんでした：" + explain(e), "err", 0);
+  } finally { $("btnSave").disabled = false; setSync(false); }
+}
+function startEdit(id) {
+  const r = records.find(x => x.id === id); if (!r) return;
+  editingId = id;
+  $("fExercise").value = r.exercise; $("fDate").value = r.date;
+  $("fSets").value = r.sets || ""; $("fUrl").value = r.url; $("fMemo").value = r.memo;
+  if (r.timeSec > 0 && !r.reps) {
+    setMode("time"); $("fMin").value = Math.floor(r.timeSec / 60) || ""; $("fSec").value = r.timeSec % 60 || "";
+  } else {
+    setMode("reps"); $("fReps").value = r.reps || ""; $("fWeight").value = r.weight || "";
+  }
+  $("formTitle").textContent = "✏️ 記録を編集"; $("btnSave").textContent = "更新する";
+  $("btnCancel").classList.remove("hidden");
+  $("lastHint").textContent = "";
+  $("form").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+async function removeItem(id) {
+  const r = records.find(x => x.id === id); if (!r) return;
+  if (!confirm(`${r.date} の「${r.exercise}」を削除しますか？`)) return;
+  setSync(true);
+  try { await graph("DELETE", `/sites/${siteId}/lists/${listId}/items/${id}`); showMsg("削除しました。", "ok"); await loadItems(); }
+  catch (e) { showMsg("削除できませんでした：" + explain(e), "err", 0); }
+  finally { setSync(false); }
+}
+
+/* ===== 表示 ===== */
+function render() {
+  const pend = getQueue().map((r, i) => ({ ...r, id: "q" + i, reps: num(r.reps), sets: num(r.sets), weight: num(r.weight), pending: true }));
+  const all = [...records, ...pend];
+  // 種目候補
+  const exs = [...new Set(all.map(r => r.exercise))].sort((a, b) => a.localeCompare(b, "ja"));
+  $("exList").innerHTML = exs.map(e => `<option value="${esc(e)}">`).join("");
+  renderKpi(all); renderHistory(all); renderChartSelect(exs);
+}
+function renderKpi(all) {
+  const days = new Set(all.map(r => r.date));
+  // 連続日数（今日、または昨日から数える）
+  let d = new Date(); let streak = 0;
+  if (!days.has(ymd(d))) d.setDate(d.getDate() - 1);
+  while (days.has(ymd(d))) { streak++; d.setDate(d.getDate() - 1); }
+  // 今週（月曜はじまり）
+  const now = new Date(); const mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  const start = ymd(mon);
+  const wk = all.filter(r => r.date >= start && r.date <= todayStr());
+  const wkDays = new Set(wk.map(r => r.date)).size;
+  const wkSets = wk.reduce((s, r) => s + (r.sets || 1), 0);
+  const wkSec = wk.reduce((s, r) => s + r.timeSec * (r.sets || 1), 0);
+  $("kStreak").innerHTML = `${streak}<small>日</small>`;
+  $("kDays").innerHTML = `${wkDays}<small>日</small>`;
+  $("kSets").innerHTML = `${wkSets}<small>セット</small>`;
+  $("kTime").innerHTML = `${Math.round(wkSec / 60)}<small>分</small>`;
+}
+function renderHistory(all) {
+  const box = $("history");
+  if (!all.length) { box.innerHTML = '<div class="empty">まだ記録がありません。上のフォームから記録しましょう！</div>'; $("btnMore").classList.add("hidden"); return; }
+  const dates = [...new Set(all.map(r => r.date))].sort().reverse();
+  const show = dates.slice(0, historyDays);
+  const wd = ["日", "月", "火", "水", "木", "金", "土"];
+  box.innerHTML = show.map(dt => {
+    const items = all.filter(r => r.date === dt);
+    const dd = new Date(dt + "T00:00:00");
+    return `<div class="day"><h3>${dt.replace(/-/g, "/")}（${wd[dd.getDay()]}）・${items.length}種目</h3>` +
+      items.map(r => {
+        const u = safeUrl(r.url);
+        return `<div class="item">
+          <div class="name">${esc(r.exercise)}${r.pending ? '<span class="pending">未送信</span>' : ""}
+            ${r.memo ? `<span class="memo">${esc(r.memo)}</span>` : ""}</div>
+          <div class="val">${esc(describe(r))}</div>
+          ${u ? `<a class="vid" href="${esc(u)}" target="_blank" rel="noopener">▶ 動画</a>` : ""}
+          ${r.pending ? "" : `<button class="icon" type="button" data-edit="${esc(r.id)}" aria-label="編集">✏️</button>
+          <button class="icon" type="button" data-del="${esc(r.id)}" aria-label="削除">🗑️</button>`}
+        </div>`;
+      }).join("") + "</div>";
+  }).join("");
+  $("btnMore").classList.toggle("hidden", dates.length <= historyDays);
+}
+function renderChartSelect(exs) {
+  const sel = $("chartEx"); const cur = sel.value;
+  sel.innerHTML = exs.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join("");
+  if (exs.includes(cur)) sel.value = cur;
+  drawChart();
+}
+function drawChart() {
+  const ex = $("chartEx").value;
+  const cv = $("chart"); const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth || 300, H = cv.clientHeight || 220;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const css = getComputedStyle(document.documentElement);
+  const cSub = css.getPropertyValue("--sub").trim(), cLine = css.getPropertyValue("--line").trim(), cAcc = css.getPropertyValue("--accent").trim();
+  const rs = records.filter(r => r.exercise === ex);
+  if (!rs.length) { $("chartNote").textContent = "記録がありません"; return; }
+  const isTime = rs.some(r => r.timeSec > 0) && !rs.some(r => r.reps > 0);
+  const byDate = {};
+  rs.forEach(r => { const v = isTime ? r.timeSec / 60 * (r.sets || 1) : r.reps * (r.sets || 1); byDate[r.date] = (byDate[r.date] || 0) + v; });
+  const ds = Object.keys(byDate).sort().slice(-14);
+  const vals = ds.map(d => Math.round(byDate[d] * 10) / 10);
+  $("chartNote").textContent = isTime ? "1日の合計時間（分）＝ 時間 × セット数（直近14回）" : "1日の合計回数 ＝ 回数 × セット数（直近14回）";
+  const max = Math.max(...vals, 1) * 1.15;
+  const L = 34, R = 8, T = 14, B = 28, gw = W - L - R, gh = H - T - B;
+  ctx.font = "11px sans-serif"; ctx.fillStyle = cSub; ctx.strokeStyle = cLine; ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = T + gh - gh * i / 4; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(W - R, y); ctx.stroke();
+    ctx.textAlign = "right"; ctx.fillText(String(Math.round(max * i / 4)), L - 4, y + 4);
+  }
+  const bw = Math.min(36, gw / ds.length * 0.6);
+  ds.forEach((d, i) => {
+    const x = L + gw * (i + 0.5) / ds.length, h = gh * vals[i] / max;
+    const grad = ctx.createLinearGradient(0, T + gh - h, 0, T + gh);
+    grad.addColorStop(0, cAcc); grad.addColorStop(1, "rgba(249,115,22,.35)");
+    ctx.fillStyle = grad; ctx.fillRect(x - bw / 2, T + gh - h, bw, h);
+    ctx.fillStyle = cSub; ctx.textAlign = "center";
+    ctx.fillText(vals[i], x, T + gh - h - 3);
+    ctx.fillText(d.slice(5).replace("-", "/"), x, H - 10);
+  });
+}
+
+/* ===== CSV ===== */
+function exportCsv() {
+  const head = ["種目", "実施日", "回数", "重量(kg)", "実施時間(秒)", "セット数", "メモ", "URL"];
+  const q = s => `"${String(s ?? "").replace(/"/g, '""')}"`;
+  const rows = [...records].sort((a, b) => a.date.localeCompare(b.date))
+    .map(r => [r.exercise, r.date, r.reps || "", r.weight || "", r.timeSec || "", r.sets || "", r.memo, r.url].map(q).join(","));
+  const blob = new Blob(["\uFEFF" + [head.map(q).join(","), ...rows].join("\r\n")], { type: "text/csv" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = `workoutlog_${todayStr()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ===== 起動 ===== */
+async function startApp() {
+  $("loginView").classList.add("hidden"); $("appView").classList.remove("hidden");
+  $("btnLogout").classList.remove("hidden"); $("userName").textContent = account.name || account.username;
+  $("fDate").value = todayStr();
+  setSync(true);
+  try {
+    await setupList();
+    await loadItems();
+    await flushQueue();
+  } catch (e) { showMsg("読み込めませんでした：" + explain(e), "err", 0); render(); }
+  finally { setSync(false); }
+}
+
+$("btnLogin").addEventListener("click", () => msalApp && msalApp.loginRedirect({ scopes: CONFIG.scopes }));
+$("btnLogout").addEventListener("click", () => msalApp.logoutRedirect({ account, postLogoutRedirectUri: msalApp.getConfiguration ? undefined : undefined }));
+$("mReps").addEventListener("click", () => setMode("reps"));
+$("mTime").addEventListener("click", () => setMode("time"));
+$("fExercise").addEventListener("change", onExerciseInput);
+$("fExercise").addEventListener("input", () => { if ($("fExercise").value.trim() === "") $("lastHint").textContent = ""; });
+$("form").addEventListener("submit", onSave);
+$("btnCancel").addEventListener("click", () => resetForm(false));
+$("btnReload").addEventListener("click", async () => { try { await loadItems(); await flushQueue(); showMsg("最新の状態にしました。", "ok", 2000); } catch (e) { showMsg(explain(e), "err", 0); } });
+$("btnCsv").addEventListener("click", exportCsv);
+$("btnMore").addEventListener("click", () => { historyDays += 14; render(); });
+$("chartEx").addEventListener("change", drawChart);
+$("history").addEventListener("click", ev => {
+  const e = ev.target.closest("[data-edit]"), d = ev.target.closest("[data-del]");
+  if (e) startEdit(e.dataset.edit); if (d) removeItem(d.dataset.del);
+});
+window.addEventListener("online", flushQueue);
+let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(drawChart, 200); });
+
+initAuth();
+})();
+</script>
+</body>
+</html>
