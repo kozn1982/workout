@@ -698,7 +698,7 @@ function mFields(r, isCreate) {
 }
 function guessType() {
   const h = new Date().getHours();
-  const p = h < 10 ? "朝食" : h < 15 ? "昼食" : h < 17 ? "間食" : "夕食";
+  const p = h < 11 ? "朝食" : h < 15 ? "昼食" : h < 17 ? "間食" : "夕食";
   return M.choices.includes(p) ? p : M.choices[0];
 }
 function mRenderTypes() {
@@ -747,20 +747,33 @@ async function uploadPhoto(blob, date, type) {
   const item = await graph("PUT", `/drives/${M.driveId}/root:/${path}:/content?@microsoft.graph.conflictBehavior=rename`, blob, { raw: true, type: "image/jpeg" });
   return item.id;
 }
+/* 写真ID → Graphのアドレス。
+   ・アプリで保存した写真：GraphのファイルID（例：01O4M3C6...）
+   ・Copilot Studioのエージェントで保存した写真：パス（例：/MealPhotos/2026-12/2026-12-27_昼食_123045.jpg）
+   のどちらにも対応する */
+function photoPath(id) {
+  let s = String(id ?? "").trim();
+  if (!s.includes("/")) return `items/${encodeURIComponent(s)}`;
+  try { s = decodeURIComponent(s); } catch {}
+  s = s.replace(/^\/+/, "");
+  const lib = CONFIG.photoLib + "/";
+  if (s.startsWith(lib)) s = s.slice(lib.length);
+  return `root:/${s.split("/").map(encodeURIComponent).join("/")}:`;
+}
 async function deletePhoto(id) {
   if (!id || !M.driveId) return;
-  try { await graph("DELETE", `/drives/${M.driveId}/items/${encodeURIComponent(id)}`); } catch (e) { if (e.status !== 404) console.warn("写真の削除に失敗", e); }
+  try { await graph("DELETE", `/drives/${M.driveId}/${photoPath(id)}`); } catch (e) { if (e.status !== 404) console.warn("写真の削除に失敗", e); }
   delete thumbCache[id + "medium"]; delete thumbCache[id + "large"];
 }
 async function photoUrl(id, size = "medium") {
   const k = id + size; if (thumbCache[k]) return thumbCache[k];
   try {
-    const r = await graph("GET", `/drives/${M.driveId}/items/${encodeURIComponent(id)}/thumbnails`);
+    const r = await graph("GET", `/drives/${M.driveId}/${photoPath(id)}/thumbnails`);
     const t = r.value && r.value[0]; const u = t && (t[size] || t.large || t.medium || t.small);
     if (u && u.url) return (thumbCache[k] = u.url);
   } catch (e) { if (e.status === 404) throw e; }
   const token = await getToken();
-  const res = await fetch(`${GRAPH}/drives/${M.driveId}/items/${encodeURIComponent(id)}/content`, { headers: { Authorization: "Bearer " + token } });
+  const res = await fetch(`${GRAPH}/drives/${M.driveId}/${photoPath(id)}/content`, { headers: { Authorization: "Bearer " + token } });
   if (!res.ok) throw new Error(String(res.status));
   return (thumbCache[k] = URL.createObjectURL(await res.blob()));
 }
